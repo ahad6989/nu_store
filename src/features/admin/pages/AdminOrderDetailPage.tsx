@@ -5,6 +5,7 @@ import { orderStatuses, paymentStatuses } from '../../../config/orderStatuses';
 import { getAdminOrder, updateAdminOrder } from '../../../services/adminOrderService';
 import type { Order, OrderStatus, PaymentStatus } from '../../../types/order';
 import { formatCurrency } from '../../../lib/formatCurrency';
+import { getPaymentProofSignedUrl } from '../../../services/paymentProofService';
 
 export default function AdminOrderDetailPage() {
   const { id } = useParams();
@@ -15,14 +16,16 @@ export default function AdminOrderDetailPage() {
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [proofUrl, setProofUrl] = useState('');
 
   useEffect(() => {
     if (!id) return;
-    void getAdminOrder(id).then((result) => {
+    void getAdminOrder(id).then(async (result) => {
       setOrder(result);
       if (result) {
         setStatus(result.status);
         setPaymentStatus(result.paymentStatus);
+        if (result.paymentProofPath) setProofUrl(await getPaymentProofSignedUrl(result.paymentProofPath));
       }
     }).catch(() => setError('Could not load this order.')).finally(() => setIsLoading(false));
   }, [id]);
@@ -48,7 +51,8 @@ export default function AdminOrderDetailPage() {
   return (
     <section>
       <Link className="text-xs text-[#766a60] underline" to="/admin/orders">Orders</Link>
-      <h1 className="display-title mt-3 text-[38px] leading-none">{order.orderNumber}</h1>
+      <h1 className="display-title mt-3 text-[38px] leading-none">Order #{order.displayId}</h1>
+      <p className="mt-2 text-xs text-[#766a60]">Reference: {order.orderNumber}</p>
       <p className="mt-2 text-xs text-[#766a60]">{order.source} order · {new Date(order.createdAt).toLocaleString()}</p>
       <div className="mt-6 grid gap-8 lg:grid-cols-[1fr_320px]">
         <div className="grid content-start gap-6">
@@ -63,7 +67,7 @@ export default function AdminOrderDetailPage() {
             {notice && <p className="text-xs text-sage" role="status">{notice}</p>}{error && <p className="text-xs text-berry" role="alert">{error}</p>}
           </section>
         </div>
-        <aside className="h-fit rounded-sm border border-[#e2dcd2] bg-paper p-5 text-xs leading-6"><p><strong>Payment method:</strong> {order.paymentMethod ?? 'To be confirmed'}</p><p><strong>Payment status:</strong> {order.paymentStatus}</p><p><strong>Source:</strong> {order.source}</p></aside>
+        <aside className="h-fit rounded-sm border border-[#e2dcd2] bg-paper p-5 text-xs leading-6"><p><strong>Payment method:</strong> {order.paymentMethod ?? 'To be confirmed'}</p><p><strong>Payment status:</strong> {order.paymentStatus}</p><p><strong>Source:</strong> {order.source}</p>{order.paymentProofPath && <p className="mt-3 border-t border-[#e2dcd2] pt-3"><strong>Payment screenshot:</strong><br />{proofUrl ? <a className="focus-ring mt-1 inline-block underline" href={proofUrl} rel="noreferrer" target="_blank">View uploaded screenshot</a> : 'Loading secure link…'}</p>}</aside>
       </div>
     </section>
   );

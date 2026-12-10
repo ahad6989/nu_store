@@ -28,6 +28,7 @@ export interface OrderLineItem {
 
 export interface Order {
   id: string;
+  displayId: number;
   orderNumber: string;
   customer: OrderCustomer | null;
   items: OrderLineItem[];
@@ -42,10 +43,11 @@ export interface Order {
   status: OrderStatus;
   paymentMethod: PaymentMethod | null;
   paymentStatus: PaymentStatus;
+  paymentProofPath: string | null;
   createdAt: string;
 }
 
-export type OrderCreationResult = Pick<Order, 'orderNumber' | 'items' | 'subtotal' | 'deliveryFee' | 'deliveryAreaId' | 'deliveryArea' | 'deliveryCity' | 'deliveryDistanceKm' | 'total' | 'source' | 'status' | 'paymentMethod' | 'paymentStatus' | 'createdAt'>;
+export type OrderCreationResult = Pick<Order, 'displayId' | 'orderNumber' | 'items' | 'subtotal' | 'deliveryFee' | 'deliveryAreaId' | 'deliveryArea' | 'deliveryCity' | 'deliveryDistanceKm' | 'total' | 'source' | 'status' | 'paymentMethod' | 'paymentStatus' | 'createdAt'>;
 
 export interface CreateOrderInput {
   customer: OrderCustomer | null;
@@ -55,4 +57,5 @@ export interface CreateOrderInput {
   source: OrderSource;
   status: OrderStatus;
   paymentMethod: PaymentMethod | null;
+  paymentProofPath?: string | null;
 }

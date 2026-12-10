@@ -1,0 +1,2 @@
+[functions.sync-order-history]
+verify_jwt = false

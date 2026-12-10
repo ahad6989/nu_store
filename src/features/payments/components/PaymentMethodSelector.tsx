@@ -12,11 +12,11 @@ export default function PaymentMethodSelector({ value, onChange, enabledTransfer
   const methods = [cashOnDeliveryMethod, ...enabledTransfers.map(paymentMethodOption)];
   return (
     <fieldset>
-      <legend className="mb-3 text-xs font-semibold">Payment method</legend>
+      <legend className="mb-3 text-xs font-semibold"><span aria-hidden="true" className="mr-1 text-red-600">*</span>Payment method</legend>
       <div className="grid gap-2 sm:grid-cols-2">
         {methods.map((method) => (
           <label className={`focus-within:ring-2 focus-within:ring-berry flex cursor-pointer gap-3 rounded-sm border p-3 ${value === method.id ? 'border-ink bg-[#eee8dd]' : 'border-[#d6cec3] bg-[#fbf9f5]'}`} key={method.id}>
-            <input checked={value === method.id} className="mt-1 accent-[#281e1a]" name="paymentMethod" onChange={() => onChange(method.id)} type="radio" value={method.id} />
+            <input checked={value === method.id} className="mt-1 accent-[#281e1a]" name="paymentMethod" onChange={() => onChange(method.id)} required type="radio" value={method.id} />
             <span>
               <span className="block text-xs font-semibold">{method.label}</span>
               <span className="mt-1 block text-[11px] leading-4 text-[#766a60]">{method.description}</span>

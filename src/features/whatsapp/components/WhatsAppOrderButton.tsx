@@ -1,26 +1,40 @@
 import { useState } from 'react';
 import { MessageCircle } from 'lucide-react';
-import { whatsappConfig } from '../../../config/whatsapp';
-import { useDeliveryQuote } from '../../delivery/hooks/useDeliveryQuote';
-import DeliveryAreaSelector from '../../delivery/components/DeliveryAreaSelector';
-import type { DeliveryCity } from '../../../types/order';
 import Button from '../../../components/ui/Button';
 import { useWhatsAppOrder } from '../hooks/useWhatsAppOrder';
+import { getPublicWhatsAppSettings } from '../../../services/whatsappSettingsService';
+import type { WhatsAppSettings } from '../../../types/whatsappSettings';
+import { useEffect } from 'react';
 
 export default function WhatsAppOrderButton() {
-  const [city, setCity] = useState<DeliveryCity>('Islamabad');
-  const [areaId, setAreaId] = useState('');
-  const { quote, error: quoteError } = useDeliveryQuote(areaId);
-  const { orderOnWhatsApp, isPreparing, error } = useWhatsAppOrder(city, areaId);
+  const [whatsappSettings, setWhatsAppSettings] = useState<WhatsAppSettings | null>(null);
+  const [whatsappLoadError, setWhatsAppLoadError] = useState('');
+  const [isLoadingWhatsApp, setIsLoadingWhatsApp] = useState(true);
+  const { orderOnWhatsApp, isPreparing, error } = useWhatsAppOrder(whatsappSettings?.phoneNumber ?? '');
+
+  useEffect(() => {
+    let active = true;
+    getPublicWhatsAppSettings().then((settings) => {
+      if (active) setWhatsAppSettings(settings);
+    }).catch((loadError: unknown) => {
+      const details = loadError && typeof loadError === 'object' ? loadError as { code?: string; message?: string } : {};
+      const message = details.code === 'PGRST205' || details.message?.includes('whatsapp_settings')
+        ? 'WhatsApp settings table is missing. Apply supabase/migrations/20261212000000_whatsapp_contact_setting.sql.'
+        : 'WhatsApp contact could not be loaded. Check the admin WhatsApp settings and migration.';
+      if (active) setWhatsAppLoadError(message);
+    }).finally(() => {
+      if (active) setIsLoadingWhatsApp(false);
+    });
+    return () => { active = false; };
+  }, []);
   return (
     <div className="grid gap-2">
-      <DeliveryAreaSelector areaId={areaId} city={city} onAreaChange={setAreaId} onCityChange={(value) => { setCity(value); setAreaId(''); }} />
-      {quote && <p className="text-[11px] text-[#766a60]">Delivery to {quote.name}: {quote.distanceKm} km · {quote.deliveryFee.toLocaleString('en-PK')} PKR</p>}
-      {quoteError && <p className="text-xs text-[#9c4e58]" role="alert">{quoteError}</p>}
-      <Button className="w-full" disabled={isPreparing || !quote} onClick={orderOnWhatsApp} variant="secondary" type="button">
+      <Button className="w-full" disabled={isPreparing || isLoadingWhatsApp || !whatsappSettings} onClick={orderOnWhatsApp} variant="secondary" type="button">
         <MessageCircle size={17} /> {isPreparing ? 'Preparing message…' : 'Order on WhatsApp'}
       </Button>
-      {whatsappConfig.isPlaceholder && <p className="text-center text-[10px] leading-4 text-[#8b7f74]">WhatsApp contact is a placeholder number. Replace it in config before launch.</p>}
+      {whatsappSettings && <p className="text-center text-[10px] leading-4 text-[#8b7f74]">No customer details needed. WhatsApp opens with your cart items and the message ready; tap Send to deliver it.</p>}
+      {whatsappLoadError && <p className="text-xs text-[#9c4e58]" role="alert">{whatsappLoadError}</p>}
+      {!isLoadingWhatsApp && !whatsappLoadError && !whatsappSettings && <p className="text-center text-[10px] leading-4 text-[#8b7f74]">WhatsApp ordering is unavailable until the store enables its contact number.</p>}
       {error && <p className="text-xs text-[#9c4e58]" role="alert">{error}</p>}
     </div>
   );

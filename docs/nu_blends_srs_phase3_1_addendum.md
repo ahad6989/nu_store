@@ -19,12 +19,28 @@ Change type: Additive requirements; does not replace the original DOCX.
 - The admin can enable or disable bank transfer, JazzCash, and Easypaisa independently.
 - For each method, the admin can set the account title, account number and/or IBAN, and payment instructions.
 - Checkout displays only enabled methods and their configured details. Customers can copy a displayed value.
+- For bank transfer, JazzCash, and Easypaisa, checkout requires a payment screenshot before order submission. Cash on delivery does not require a screenshot. Supported images are stored in a private bucket and linked to the order's payment record.
+- Only the admin can read uploaded payment screenshots; the public can upload a proof image but cannot list or download payment proofs.
 - Only the admin can change payment settings. The public can read enabled payment methods only.
 - No placeholder account values are seeded. Payment methods remain disabled until configured by the admin.
 
 ## Cart confirmation
 
 - Adding a product displays a small, non-blocking notice with the product name and a link to the cart. It dismisses automatically and can be closed manually.
+
+## WhatsApp contact settings
+
+- The admin can set and enable one WhatsApp ordering number in the private admin panel.
+- The public can read the number only while it is enabled. The cart opens a `wa.me` link to that number with the order message prefilled.
+- The customer sends the message to confirm the order. This does not send an automatic WhatsApp alert or connect the WhatsApp Business Platform.
+- If no number is enabled, the cart explains that WhatsApp ordering is unavailable and does not create a WhatsApp order.
+
+## Order IDs and text summaries
+
+- Every order receives a sequential numeric display ID beginning at 1 for a new store. Existing orders are assigned IDs in creation order, and future IDs continue after the latest assigned value.
+- The database UUID remains the internal relational key; the sequential display ID is shown to customers and admins.
+- After a website order succeeds, the server refreshes one private `order history.xlsx` workbook from all saved orders. The workbook contains exactly these columns: ID, Name, Address, Product, and Amount.
+- The admin can refresh and download that shared workbook from the Orders panel. It is not downloaded separately for each customer.
 
 ## Data and security notes
 

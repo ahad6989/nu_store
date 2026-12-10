@@ -8,6 +8,8 @@ import type { DeliveryCity, OrderCustomer, PaymentMethod } from '../../../types/
 import { isValidPakistaniMobile, mobileNumberError } from '../../../lib/validatePakistaniMobile';
 import { listEnabledPaymentSettings } from '../../../services/paymentSettingsService';
 import type { PaymentMethodSetting } from '../../../types/paymentSettings';
+import { uploadPaymentProof } from '../../../services/paymentProofService';
+import { syncOrderHistory } from '../../../services/orderHistoryService';
 
 export interface CheckoutValues {
   name: string;
@@ -18,7 +20,7 @@ export interface CheckoutValues {
   notes: string;
 }
 
-type CheckoutErrors = Partial<Record<keyof CheckoutValues, string>>;
+type CheckoutErrors = Partial<Record<keyof CheckoutValues | 'paymentProof', string>>;
 
 const initialValues: CheckoutValues = { name: '', phone: '', address: '', city: 'Islamabad', areaId: '', notes: '' };
 
@@ -28,6 +30,7 @@ export function useCheckout() {
   const [values, setValues] = useState(initialValues);
   const [errors, setErrors] = useState<CheckoutErrors>({});
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash_on_delivery');
+  const [paymentProofFile, setPaymentProofFile] = useState<File | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
   const [enabledTransfers, setEnabledTransfers] = useState<PaymentMethodSetting[]>([]);
@@ -52,6 +55,17 @@ export function useCheckout() {
     setErrors((current) => ({ ...current, [field]: undefined }));
   }
 
+  function changePaymentMethod(method: PaymentMethod) {
+    setPaymentMethod(method);
+    setErrors((current) => ({ ...current, paymentProof: undefined }));
+    if (method === 'cash_on_delivery') setPaymentProofFile(null);
+  }
+
+  function changePaymentProof(file: File | null) {
+    setPaymentProofFile(file);
+    setErrors((current) => ({ ...current, paymentProof: undefined }));
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const nextErrors: CheckoutErrors = {};
@@ -60,6 +74,9 @@ export function useCheckout() {
     if (!values.address.trim()) nextErrors.address = 'Enter your delivery address.';
     if (!deliveryCities.includes(values.city)) nextErrors.city = 'Choose Islamabad or Rawalpindi.';
     if (!values.areaId) nextErrors.areaId = 'Choose a delivery area.';
+    if (paymentMethod !== 'cash_on_delivery' && !paymentProofFile) {
+      nextErrors.paymentProof = 'Upload your payment screenshot before placing this order.';
+    }
     setErrors(nextErrors);
     setSubmitError('');
 
@@ -75,6 +92,9 @@ export function useCheckout() {
 
     setIsSubmitting(true);
     try {
+      const paymentProofPath = paymentProofFile && paymentMethod !== 'cash_on_delivery'
+        ? await uploadPaymentProof(paymentProofFile)
+        : null;
       const order = await saveOrder({
         customer,
         deliveryCity: city,
@@ -83,10 +103,20 @@ export function useCheckout() {
         source: 'website',
         status: 'New',
         paymentMethod,
+        paymentProofPath,
       });
+      let orderHistorySyncFailed = false;
+      try {
+        await syncOrderHistory(order.orderNumber, customer.phone);
+      } catch {
+        orderHistorySyncFailed = true;
+      }
       clearCart();
       navigate(`/orders/${order.orderNumber}?payment=${paymentMethod}`, {
         state: {
+          displayId: order.displayId,
+          orderNumber: order.orderNumber,
+          orderHistorySyncFailed,
           subtotal: order.subtotal,
           deliveryFee: order.deliveryFee,
           deliveryArea: order.deliveryArea,
@@ -95,12 +125,16 @@ export function useCheckout() {
           total: order.total,
         },
       });
-    } catch {
-      setSubmitError('We couldn’t save your order. Please try again; your cart is unchanged.');
+    } catch (orderError: unknown) {
+      const details = orderError && typeof orderError === 'object' ? orderError as { code?: string; message?: string } : {};
+      const message = details.code === 'PGRST202' || details.message?.includes('create_order_with_payment_proof')
+        ? 'Payment screenshot setup is missing. Apply supabase/migrations/20261213000000_payment_proofs.sql.'
+        : orderError instanceof Error ? orderError.message : 'We couldn’t save your order. Your cart is unchanged.';
+      setSubmitError(message);
     } finally {
       setIsSubmitting(false);
     }
   }
 
-  return { values, errors, paymentMethod, setPaymentMethod, isSubmitting, submitError, updateField, submit, enabledTransfers, paymentSettingsError };
+  return { values, errors, paymentMethod, setPaymentMethod: changePaymentMethod, paymentProofFile, setPaymentProofFile: changePaymentProof, isSubmitting, submitError, updateField, submit, enabledTransfers, paymentSettingsError };
 }

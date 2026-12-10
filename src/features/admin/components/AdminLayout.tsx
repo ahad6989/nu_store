@@ -1,4 +1,4 @@
-import { CreditCard, LogOut, MapPinned, Package, ShoppingCart } from 'lucide-react';
+import { CreditCard, LogOut, MapPinned, MessageCircle, Package, ShoppingCart } from 'lucide-react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import Button from '../../../components/ui/Button';
 import { signOutAdmin } from '../../../services/adminAuthService';
@@ -9,6 +9,7 @@ const navigation = [
   { to: '/admin/orders', label: 'Orders', icon: ShoppingCart },
   { to: '/admin/delivery', label: 'Delivery', icon: MapPinned },
   { to: '/admin/payments', label: 'Payment details', icon: CreditCard },
+  { to: '/admin/whatsapp', label: 'WhatsApp', icon: MessageCircle },
 ];
 
 export default function AdminLayout() {

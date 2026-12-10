@@ -15,6 +15,7 @@ import AdminProductEditorPage from '../features/admin/pages/AdminProductEditorPa
 import AdminOrderDetailPage from '../features/admin/pages/AdminOrderDetailPage';
 import AdminDeliveryPage from '../features/admin/pages/AdminDeliveryPage';
 import AdminPaymentsPage from '../features/admin/pages/AdminPaymentsPage';
+import AdminWhatsAppPage from '../features/admin/pages/AdminWhatsAppPage';
 
 export default function AppRouter() {
   return (
@@ -31,6 +32,7 @@ export default function AppRouter() {
             <Route path="orders/:id" element={<AdminOrderDetailPage />} />
             <Route path="delivery" element={<AdminDeliveryPage />} />
             <Route path="payments" element={<AdminPaymentsPage />} />
+            <Route path="whatsapp" element={<AdminWhatsAppPage />} />
           </Route>
         </Route>
         <Route element={<StoreLayout />}>

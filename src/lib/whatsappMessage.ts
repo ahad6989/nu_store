@@ -1,21 +1,18 @@
-import { whatsappConfig } from '../config/whatsapp';
 import { formatCurrency } from './formatCurrency';
-import type { OrderCreationResult } from '../types/order';
+import type { CartItem } from '../types/cart';
 
-export function buildWhatsAppMessage(order: OrderCreationResult): string {
-  const lines = order.items.map((item) =>
-    `- ${item.productName}: ${item.packSize} pieces x ${item.quantity} · ${formatCurrency(item.unitPrice * item.quantity)}`,
+export function buildWhatsAppMessage(items: CartItem[]): string {
+  const lines = items.map(({ product, packSize, quantity }) =>
+    `- ${product.name}: ${packSize} pieces x ${quantity} · ${formatCurrency(product.packPrices[packSize] * quantity)}`,
   );
   return [
-    `Hello nü, I’d like to order (reference ${order.orderNumber}):`,
+    'I need more info!',
+    '',
+    'I’m interested in:',
     ...lines,
-    `Delivery: ${order.deliveryArea}, ${order.deliveryCity} (${order.deliveryDistanceKm} km)`,
-    `Delivery charge: ${formatCurrency(order.deliveryFee)}`,
-    `Total: ${formatCurrency(order.total)}`,
   ].join('\n');
 }
 
-export function buildWhatsAppUrl(order: OrderCreationResult): string {
-  const phoneNumber = whatsappConfig.phoneNumber.replace(/\D/g, '');
-  return `https://wa.me/${phoneNumber}?text=${encodeURIComponent(buildWhatsAppMessage(order))}`;
+export function buildWhatsAppUrl(items: CartItem[], phoneNumber: string): string {
+  return `https://wa.me/${phoneNumber}?text=${encodeURIComponent(buildWhatsAppMessage(items))}`;
 }

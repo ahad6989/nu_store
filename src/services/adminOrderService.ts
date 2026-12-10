@@ -3,6 +3,7 @@ import type { Order, OrderLineItem, OrderStatus, PaymentMethod, PaymentStatus } 
 
 interface AdminOrderRow {
   id: string;
+  display_id: number;
   order_number: string;
   customer_name: string | null;
   customer_phone: string | null;
@@ -19,6 +20,7 @@ interface AdminOrderRow {
   status: OrderStatus;
   payment_method: PaymentMethod | null;
   payment_status: PaymentStatus;
+  payments: { proof_path: string | null }[];
   created_at: string;
   order_items: {
     product_id: string | null;
@@ -43,6 +45,7 @@ function mapOrder(row: AdminOrderRow): Order {
     : null;
   return {
     id: row.id,
+    displayId: row.display_id,
     orderNumber: row.order_number,
     customer,
     items: row.order_items.map((item) => ({
@@ -65,11 +68,12 @@ function mapOrder(row: AdminOrderRow): Order {
     status: row.status,
     paymentMethod: row.payment_method,
     paymentStatus: row.payment_status,
+    paymentProofPath: row.payments[0]?.proof_path ?? null,
     createdAt: row.created_at,
   };
 }
 
-const orderColumns = 'id,order_number,customer_name,customer_phone,address,city,notes,subtotal,delivery_fee,delivery_area_id,delivery_area_name,delivery_distance_km,total,source,status,payment_method,payment_status,created_at,order_items(product_id,product_name,chocolate_type,flavour,pack_size,quantity,unit_price)';
+const orderColumns = 'id,display_id,order_number,customer_name,customer_phone,address,city,notes,subtotal,delivery_fee,delivery_area_id,delivery_area_name,delivery_distance_km,total,source,status,payment_method,payment_status,created_at,order_items(product_id,product_name,chocolate_type,flavour,pack_size,quantity,unit_price),payments(proof_path)';
 
 export async function listAdminOrders(): Promise<Order[]> {
   const { data, error } = await requireSupabase().from('orders').select(orderColumns).order('created_at', { ascending: false });

@@ -24,8 +24,12 @@ export default function DeliveryAreaSelector({ city, areaId, onCityChange, onAre
     setLoadError('');
     listDeliveryAreas(city).then((result) => {
       if (active) setAreas(result);
-    }).catch(() => {
-      if (active) setLoadError('Could not load delivery areas.');
+    }).catch((loadError: unknown) => {
+      const details = loadError && typeof loadError === 'object' ? loadError as { code?: string; message?: string } : {};
+      const message = details.code === 'PGRST205' || details.message?.includes('delivery_areas')
+        ? 'Delivery areas table is missing. Apply supabase/migrations/20261211000000_delivery_and_payment_settings.sql.'
+        : 'Could not load delivery areas.';
+      if (active) setLoadError(message);
     }).finally(() => {
       if (active) setIsLoading(false);
     });
@@ -35,15 +39,15 @@ export default function DeliveryAreaSelector({ city, areaId, onCityChange, onAre
   return (
     <div className="grid gap-5 sm:grid-cols-2">
       <label className="grid gap-2 text-xs font-semibold" htmlFor="delivery-city">
-        City
-        <select className="focus-ring min-h-12 w-full rounded-sm border border-[#d6cec3] bg-[#fbf9f5] px-3 text-sm font-normal" id="delivery-city" onChange={(event) => onCityChange(event.target.value as DeliveryCity)} value={city}>
+        <span><span aria-hidden="true" className="mr-1 text-red-600">*</span>City</span>
+        <select className="focus-ring min-h-12 w-full rounded-sm border border-[#d6cec3] bg-[#fbf9f5] px-3 text-sm font-normal" id="delivery-city" onChange={(event) => onCityChange(event.target.value as DeliveryCity)} required value={city}>
           {deliveryCities.map((availableCity) => <option key={availableCity} value={availableCity}>{availableCity}</option>)}
         </select>
         {cityError && <span className="text-xs font-normal text-berry" role="alert">{cityError}</span>}
       </label>
       <label className="grid gap-2 text-xs font-semibold" htmlFor="delivery-area">
-        Delivery area
-        <select aria-describedby={areaError ? 'delivery-area-error' : undefined} aria-invalid={Boolean(areaError)} className="focus-ring min-h-12 w-full rounded-sm border border-[#d6cec3] bg-[#fbf9f5] px-3 text-sm font-normal" disabled={isLoading || areas.length === 0} id="delivery-area" onChange={(event) => onAreaChange(event.target.value)} value={areaId}>
+        <span><span aria-hidden="true" className="mr-1 text-red-600">*</span>Delivery area</span>
+        <select aria-describedby={areaError ? 'delivery-area-error' : undefined} aria-invalid={Boolean(areaError)} className="focus-ring min-h-12 w-full rounded-sm border border-[#d6cec3] bg-[#fbf9f5] px-3 text-sm font-normal" disabled={isLoading || areas.length === 0} id="delivery-area" onChange={(event) => onAreaChange(event.target.value)} required value={areaId}>
           <option value="">{isLoading ? 'Loading areas…' : 'Choose an area'}</option>
           {areas.map((area) => <option key={area.id} value={area.id}>{area.name}</option>)}
         </select>
