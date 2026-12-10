@@ -5,7 +5,8 @@ import type { PackSize } from './product';
 export type DeliveryCity = (typeof deliveryCities)[number];
 export type PaymentMethod = 'cash_on_delivery' | 'bank_transfer' | 'jazzcash' | 'easypaisa';
 export type OrderSource = 'website' | 'whatsapp';
-export type OrderStatus = 'New' | 'Unconfirmed';
+export type OrderStatus = 'Unconfirmed' | 'New' | 'Confirmed' | 'Out for delivery' | 'Delivered' | 'Cancelled';
+export type PaymentStatus = 'Pending' | 'Paid' | 'Failed' | 'Refunded';
 
 export interface OrderCustomer {
   name: string;
@@ -16,7 +17,7 @@ export interface OrderCustomer {
 }
 
 export interface OrderLineItem {
-  productId: string;
+  productId: string | null;
   productName: string;
   chocolateType: string;
   flavour: string;
@@ -26,19 +27,30 @@ export interface OrderLineItem {
 }
 
 export interface Order {
+  id: string;
   orderNumber: string;
   customer: OrderCustomer | null;
   items: OrderLineItem[];
+  subtotal: number;
+  deliveryFee: number;
+  deliveryAreaId: string | null;
+  deliveryArea: string;
+  deliveryCity: DeliveryCity | null;
+  deliveryDistanceKm: number;
   total: number;
   source: OrderSource;
   status: OrderStatus;
   paymentMethod: PaymentMethod | null;
-  paymentStatus: 'Pending';
+  paymentStatus: PaymentStatus;
   createdAt: string;
 }
 
+export type OrderCreationResult = Pick<Order, 'orderNumber' | 'items' | 'subtotal' | 'deliveryFee' | 'deliveryAreaId' | 'deliveryArea' | 'deliveryCity' | 'deliveryDistanceKm' | 'total' | 'source' | 'status' | 'paymentMethod' | 'paymentStatus' | 'createdAt'>;
+
 export interface CreateOrderInput {
   customer: OrderCustomer | null;
+  deliveryCity: DeliveryCity;
+  deliveryAreaId: string;
   cartItems: CartItem[];
   source: OrderSource;
   status: OrderStatus;

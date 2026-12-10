@@ -1,37 +1,25 @@
 import type { PaymentMethod } from '../types/order';
+import type { PaymentMethodSetting, TransferPaymentMethod } from '../types/paymentSettings';
 
-export const paymentMethods: { id: PaymentMethod; label: string; description: string }[] = [
-  { id: 'cash_on_delivery', label: 'Cash on delivery', description: 'Pay when your order arrives.' },
-  { id: 'bank_transfer', label: 'Bank transfer', description: 'Transfer to our bank account.' },
-  { id: 'jazzcash', label: 'JazzCash', description: 'Pay using your JazzCash wallet.' },
-  { id: 'easypaisa', label: 'Easypaisa', description: 'Pay using your Easypaisa wallet.' },
-];
+export const cashOnDeliveryMethod = { id: 'cash_on_delivery' as const, label: 'Cash on delivery', description: 'Pay when your order arrives.' };
 
-type TransferMethod = Exclude<PaymentMethod, 'cash_on_delivery'>;
-
-export const paymentInstructions: Record<TransferMethod, { title: string; details: { label: string; value: string }[] }> = {
-  bank_transfer: {
-    title: 'Bank transfer details',
-    details: [
-      { label: 'Bank', value: 'Example Bank (placeholder)' },
-      { label: 'Account title', value: 'nü Store (placeholder)' },
-      { label: 'Account number', value: '0000000000 (placeholder)' },
-    ],
-  },
-  jazzcash: {
-    title: 'JazzCash details',
-    details: [
-      { label: 'Account name', value: 'nü Store (placeholder)' },
-      { label: 'Mobile number', value: '03XX-XXXXXXX (placeholder)' },
-    ],
-  },
-  easypaisa: {
-    title: 'Easypaisa details',
-    details: [
-      { label: 'Account name', value: 'nü Store (placeholder)' },
-      { label: 'Mobile number', value: '03XX-XXXXXXX (placeholder)' },
-    ],
-  },
+export const transferMethodOptions: Record<TransferPaymentMethod, { label: string; description: string }> = {
+  bank_transfer: { label: 'Bank transfer', description: 'Transfer to the configured bank account.' },
+  jazzcash: { label: 'JazzCash', description: 'Pay using the configured JazzCash details.' },
+  easypaisa: { label: 'Easypaisa', description: 'Pay using the configured Easypaisa details.' },
 };
 
-export const paymentPlaceholderNotice = 'Placeholder payment details. Replace these before accepting transfers.';
+export const availablePaymentMethods: { id: PaymentMethod; label: string; description: string }[] = [
+  cashOnDeliveryMethod,
+  ...Object.entries(transferMethodOptions).map(([id, option]) => ({ id: id as TransferPaymentMethod, ...option })),
+];
+
+export function paymentMethodOption(setting: PaymentMethodSetting) {
+  return { id: setting.method, ...transferMethodOptions[setting.method] };
+}
+
+/*
+ * Payment account data is managed in Supabase. Do not add account numbers or
+ * other live payment details to this config module.
+ */
+export const paymentMethods = availablePaymentMethods;

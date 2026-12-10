@@ -1,5 +1,4 @@
 import { ArrowRight } from 'lucide-react';
-import { deliveryCities } from '../../../config/delivery';
 import Button from '../../../components/ui/Button';
 import Input from '../../../components/ui/Input';
 import Textarea from '../../../components/ui/Textarea';
@@ -9,10 +8,14 @@ import PaymentMethodSelector from '../../payments/components/PaymentMethodSelect
 import CheckoutSummary from './CheckoutSummary';
 import FormField from './FormField';
 import { useCheckout } from '../hooks/useCheckout';
+import DeliveryAreaSelector from '../../delivery/components/DeliveryAreaSelector';
+import { useDeliveryQuote } from '../../delivery/hooks/useDeliveryQuote';
 
 export default function CheckoutForm() {
-  const { items, total } = useCart();
-  const { values, errors, paymentMethod, setPaymentMethod, isSubmitting, submitError, updateField, submit } = useCheckout();
+  const { items, total: subtotal } = useCart();
+  const { values, errors, paymentMethod, setPaymentMethod, isSubmitting, submitError, updateField, submit, enabledTransfers, paymentSettingsError } = useCheckout();
+  const { quote, isLoading: isQuoteLoading, error: quoteError } = useDeliveryQuote(values.areaId);
+  const total = subtotal + (quote?.deliveryFee ?? 0);
 
   return (
     <form className="mt-8 grid gap-8 md:grid-cols-[1fr_340px] md:gap-12" noValidate onSubmit={submit}>
@@ -31,12 +34,7 @@ export default function CheckoutForm() {
                 <Textarea autoComplete="street-address" id="customer-address" onChange={(event) => updateField('address', event.target.value)} rows={3} value={values.address} aria-invalid={Boolean(errors.address)} aria-describedby={errors.address ? 'customer-address-error' : undefined} />
               </FormField>
             </div>
-            <FormField error={errors.city} id="customer-city" label="City">
-              <select className="focus-ring min-h-12 w-full rounded-sm border border-[#d6cec3] bg-[#fbf9f5] px-3 text-sm" id="customer-city" onChange={(event) => updateField('city', event.target.value)} value={values.city} aria-invalid={Boolean(errors.city)} aria-describedby={errors.city ? 'customer-city-error' : undefined}>
-                <option value="">Choose a city</option>
-                {deliveryCities.map((city) => <option key={city} value={city}>{city}</option>)}
-              </select>
-            </FormField>
+            <div className="sm:col-span-2"><DeliveryAreaSelector areaError={errors.areaId} areaId={values.areaId} city={values.city} onAreaChange={(areaId) => updateField('areaId', areaId)} onCityChange={(city) => { updateField('city', city); updateField('areaId', ''); }} /></div>
             <FormField id="customer-notes" label="Notes (optional)">
               <Input id="customer-notes" onChange={(event) => updateField('notes', event.target.value)} placeholder="Anything we should know?" value={values.notes} />
             </FormField>
@@ -44,16 +42,18 @@ export default function CheckoutForm() {
         </section>
 
         <section className="grid gap-4">
-          <PaymentMethodSelector onChange={setPaymentMethod} value={paymentMethod} />
-          <PaymentInstructions method={paymentMethod} />
+          <PaymentMethodSelector enabledTransfers={enabledTransfers} onChange={setPaymentMethod} value={paymentMethod} />
+          <PaymentInstructions method={paymentMethod} setting={enabledTransfers.find((setting) => setting.method === paymentMethod)} />
+          {paymentSettingsError && <p className="text-[11px] text-[#81766b]" role="status">{paymentSettingsError}</p>}
         </section>
+        {quoteError && <p className="text-sm text-[#9c4e58]" role="alert">{quoteError}</p>}
         {submitError && <p className="text-sm text-[#9c4e58]" role="alert">{submitError}</p>}
-        <Button className="w-full sm:w-auto" disabled={isSubmitting || items.length === 0} type="submit">
+        <Button className="w-full sm:w-auto" disabled={isSubmitting || items.length === 0 || !quote || isQuoteLoading} type="submit">
           {isSubmitting ? 'Placing order…' : 'Place order'} <ArrowRight size={16} />
         </Button>
       </div>
 
-      <aside className="md:pt-1"><CheckoutSummary items={items} total={total} /></aside>
+      <aside className="md:pt-1"><CheckoutSummary deliveryFee={quote?.deliveryFee ?? null} items={items} subtotal={subtotal} total={total} /></aside>
     </form>
   );
 }

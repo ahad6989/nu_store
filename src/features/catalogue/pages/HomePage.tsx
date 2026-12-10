@@ -5,7 +5,7 @@ import ProductGrid from '../components/ProductGrid';
 import { useProducts } from '../hooks/useProducts';
 
 export default function HomePage() {
-  const { products, isLoading } = useProducts();
+  const { products, isLoading, error } = useProducts();
   const [activeFilter, setActiveFilter] = useState<(typeof catalogueFilters)[number]['value']>('all');
   const visibleProducts = activeFilter === 'all'
     ? products
@@ -41,7 +41,7 @@ export default function HomePage() {
             ))}
           </div>
         </div>
-        {isLoading ? <p className="py-12 text-sm text-[#766a60]">Loading the collection...</p> : <ProductGrid products={visibleProducts} />}
+        {isLoading ? <p className="py-12 text-sm text-[#766a60]">Loading the collection...</p> : error ? <p className="py-12 text-sm text-berry" role="alert">{error}</p> : visibleProducts.length ? <ProductGrid products={visibleProducts} /> : <p className="py-12 text-sm text-[#766a60]">The collection is being prepared.</p>}
       </section>
     </>
   );
