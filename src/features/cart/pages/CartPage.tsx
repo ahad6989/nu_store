@@ -3,6 +3,8 @@ import Button from '../../../components/ui/Button';
 import { useCart } from '../hooks/useCart';
 import CartItemRow from '../components/CartItemRow';
 import CartSummary from '../components/CartSummary';
+import WhatsAppOrderButton from '../../whatsapp/components/WhatsAppOrderButton';
+import { ArrowRight } from 'lucide-react';
 
 export default function CartPage() {
   const { items, total } = useCart();
@@ -19,7 +21,11 @@ export default function CartPage() {
       ) : (
         <div className="mt-7 grid gap-8 md:grid-cols-[1fr_320px] md:gap-12">
           <div>{items.map((item) => <CartItemRow key={`${item.product.id}-${item.packSize}`} item={item} />)}</div>
-          <div className="md:pt-5"><CartSummary total={total} /><p className="mt-3 text-center text-[10px] text-[#8b7f74]">Checkout is not available in this preview.</p></div>
+          <div className="flex flex-col gap-3 md:pt-5">
+            <CartSummary total={total} />
+            <Link className="focus-ring button-primary inline-flex min-h-12 items-center justify-center gap-2 rounded-sm px-5 text-sm font-semibold" to="/checkout">Continue to checkout <ArrowRight size={16} /></Link>
+            <WhatsAppOrderButton />
+          </div>
         </div>
       )}
     </section>

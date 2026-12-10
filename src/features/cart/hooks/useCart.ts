@@ -5,8 +5,9 @@ export function useCart() {
   const addItem = useCartStore((state) => state.addItem);
   const removeItem = useCartStore((state) => state.removeItem);
   const setQuantity = useCartStore((state) => state.setQuantity);
+  const clearCart = useCartStore((state) => state.clearCart);
   const itemCount = items.reduce((total, item) => total + item.quantity, 0);
   const total = items.reduce((sum, item) => sum + item.product.packPrices[item.packSize] * item.quantity, 0);
 
-  return { items, addItem, removeItem, setQuantity, itemCount, total };
+  return { items, addItem, removeItem, setQuantity, clearCart, itemCount, total };
 }

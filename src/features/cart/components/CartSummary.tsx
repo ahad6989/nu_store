@@ -13,7 +13,7 @@ export default function CartSummary({ total }: CartSummaryProps) {
         <span>Subtotal <span className="text-[#8b7f74]">(sample prices)</span></span>
         <span className="font-semibold">{formatCurrency(total)}</span>
       </div>
-      <p className="mt-3 text-xs leading-5 text-[#766a60]">Delivery charges are not included in this preview.</p>
+      <p className="mt-3 text-xs leading-5 text-[#766a60]">No delivery charge is added to your total.</p>
     </Card>
   );
 }
