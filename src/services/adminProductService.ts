@@ -1,7 +1,7 @@
 import { packSizes } from '../config/packSizes';
 import { requireSupabase } from '../lib/supabaseClient';
 import type { PackSize, Product, ProductImage } from '../types/product';
-import { mapProductRow, productColumns } from './productService';
+import { mapProductRows, productColumns } from './productService';
 import type { ProductRow } from './productService';
 
 export interface AdminProductInput {
@@ -24,7 +24,7 @@ export async function listAdminProducts(): Promise<Product[]> {
     .select(productColumns)
     .order('created_at', { ascending: false });
   if (error) throw error;
-  return Promise.all((data as unknown as ProductRow[]).map(mapProductRow));
+  return mapProductRows(data as unknown as ProductRow[]);
 }
 
 export async function getAdminProduct(id: string): Promise<Product | null> {
@@ -34,7 +34,7 @@ export async function getAdminProduct(id: string): Promise<Product | null> {
     .eq('id', id)
     .maybeSingle();
   if (error) throw error;
-  return data ? mapProductRow(data as unknown as ProductRow) : null;
+  return data ? (await mapProductRows([data as unknown as ProductRow]))[0] : null;
 }
 
 export async function saveAdminProduct(input: AdminProductInput): Promise<Product> {

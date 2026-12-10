@@ -8,7 +8,7 @@ import DeliveryAreaEditor from '../components/DeliveryAreaEditor';
 import DeliveryAreaRow from '../components/DeliveryAreaRow';
 import DeliveryPricingForm from '../components/DeliveryPricingForm';
 
-const emptySettings: DeliverySettings = { baseFee: null, ratePerKm: null };
+const emptySettings: DeliverySettings = { baseFee: null, baseDistanceKm: null, ratePerKm: null };
 
 function getLoadError(error: unknown): string {
   const details = error && typeof error === 'object' ? error as { code?: string; message?: string } : {};
@@ -47,9 +47,9 @@ export default function AdminDeliveryPage() {
   return (
     <section>
       <p className="mb-1 text-[10px] font-semibold uppercase text-sage">Configuration</p><h1 className="display-title text-[38px] leading-none">Delivery</h1>
-      <p className="mt-3 max-w-2xl text-xs leading-5 text-[#766a60]">No sample rates or distances are prefilled. Checkout stays unavailable until both rates and at least one enabled area are configured.</p>
+      <p className="mt-3 max-w-2xl text-xs leading-5 text-[#766a60]">Delivery is {settings.baseFee === null || settings.baseDistanceKm === null ? 'not configured' : `${settings.baseFee} PKR through ${settings.baseDistanceKm} km`}; then {settings.ratePerKm ?? '—'} PKR is added per additional kilometre. Checkout also needs an enabled area.</p>
       {error && <p className="mt-4 text-sm text-berry" role="alert">{error}</p>}
-      <section className="mt-7"><h2 className="display-title mb-4 text-[27px]">Distance pricing</h2><DeliveryPricingForm key={`${settings.baseFee}-${settings.ratePerKm}`} onSave={async (nextSettings) => { await saveDeliverySettings(nextSettings); await refresh(); }} settings={settings} /></section>
+      <section className="mt-7"><h2 className="display-title mb-4 text-[27px]">Distance pricing</h2><DeliveryPricingForm key={`${settings.baseFee}-${settings.baseDistanceKm}-${settings.ratePerKm}`} onSave={async (nextSettings) => { await saveDeliverySettings(nextSettings); await refresh(); }} settings={settings} /></section>
       <section className="mt-7"><div className="mb-3 flex items-center justify-between gap-3"><h2 className="display-title text-[27px]">Delivery areas</h2><button className="focus-ring text-xs font-semibold underline underline-offset-4" onClick={() => { setEditing(null); setIsAdding(true); }} type="button">Add area</button></div>
         {isAdding && <div className="mb-4"><DeliveryAreaEditor area={null} onCancel={() => setIsAdding(false)} onSave={saveArea} /></div>}
         <div className="divide-y divide-[#e2dcd2]">{areas.map((area) => editing?.id === area.id ? <DeliveryAreaEditor area={area} key={area.id} onCancel={() => setEditing(null)} onSave={saveArea} /> : <DeliveryAreaRow area={area} key={area.id} onDelete={async () => { await deleteDeliveryArea(area.id); await refresh(); }} onEdit={() => { setIsAdding(false); setEditing(area); }} onToggle={async () => { await saveDeliveryArea({ id: area.id, city: area.city, name: area.name, distanceKm: area.distanceKm, isEnabled: !area.isEnabled }); await refresh(); }} />)}</div>

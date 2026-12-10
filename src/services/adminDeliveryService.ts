@@ -32,9 +32,12 @@ export async function deleteDeliveryArea(id: string): Promise<void> {
 }
 
 export async function saveDeliverySettings(settings: DeliverySettings): Promise<void> {
-  if (settings.baseFee === null || settings.ratePerKm === null) throw new Error('Both delivery values are required.');
+  if (settings.baseFee === null || settings.baseDistanceKm === null || settings.ratePerKm === null) {
+    throw new Error('The fixed fee, included distance, and additional per-kilometre fee are required.');
+  }
   const { error } = await requireSupabase().from('delivery_settings').update({
     base_fee: settings.baseFee,
+    base_distance_km: settings.baseDistanceKm,
     rate_per_km: settings.ratePerKm,
   }).eq('singleton', true);
   if (error) throw error;

@@ -24,10 +24,11 @@ export async function listDeliveryAreas(city?: DeliveryCity, includeDisabled = f
 }
 
 export async function getDeliverySettings(): Promise<DeliverySettings> {
-  const { data, error } = await requireSupabase().from('delivery_settings').select('base_fee,rate_per_km').eq('singleton', true).maybeSingle();
+  const { data, error } = await requireSupabase().from('delivery_settings').select('base_fee,base_distance_km,rate_per_km').eq('singleton', true).maybeSingle();
   if (error) throw error;
   return {
     baseFee: data?.base_fee == null ? null : Number(data.base_fee),
+    baseDistanceKm: data?.base_distance_km == null ? null : Number(data.base_distance_km),
     ratePerKm: data?.rate_per_km == null ? null : Number(data.rate_per_km),
   };
 }
@@ -37,7 +38,7 @@ export async function quoteDelivery(areaId: string): Promise<DeliveryQuote> {
   if (error) throw error;
   const quote = data as unknown as {
     areaId: string; areaName: string; city: DeliveryCity; distanceKm: number;
-    baseFee: number; ratePerKm: number; deliveryFee: number;
+    baseFee: number; baseDistanceKm: number; ratePerKm: number; deliveryFee: number;
   };
   return {
     id: quote.areaId,
@@ -45,6 +46,7 @@ export async function quoteDelivery(areaId: string): Promise<DeliveryQuote> {
     city: quote.city,
     distanceKm: Number(quote.distanceKm),
     baseFee: Number(quote.baseFee),
+    baseDistanceKm: Number(quote.baseDistanceKm),
     ratePerKm: Number(quote.ratePerKm),
     deliveryFee: Number(quote.deliveryFee),
     isEnabled: true,

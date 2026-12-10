@@ -10,7 +10,7 @@ Change type: Additive requirements; does not replace the original DOCX.
 - Islamabad is selected by default. Area names and distances are maintained by the admin; no real area distance or price is assumed by this addendum.
 - The admin can add, edit, enable, disable, and delete delivery areas. Each area contains its city, name, distance in kilometres, and enabled state.
 - The admin configures a non-negative base fee and a non-negative rate per kilometre. Until both values are configured, orders cannot be submitted.
-- The server calculates the delivery fee as `base fee + (distance in kilometres × rate per kilometre)`, rounds it to the currency precision, and calculates the final total as `subtotal + delivery fee`.
+- The admin configures a fixed fee, the included distance in kilometres, and the additional fee per kilometre. The server charges the fixed fee through the configured distance cutoff, then adds the per-kilometre fee only for distance beyond the cutoff. It rounds the fee to currency precision and calculates the final total as `subtotal + delivery fee`. Current defaults are Rs 250 through 6 km, then Rs 50 per additional kilometre.
 - Checkout displays the subtotal, delivery fee, and final total. The WhatsApp message and admin order detail display the selected area and delivery fee.
 - Each order stores a snapshot of its subtotal, delivery fee, area name, and distance. Existing orders are preserved and receive a zero delivery fee during migration.
 

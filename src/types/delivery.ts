@@ -10,11 +10,13 @@ export interface DeliveryArea {
 
 export interface DeliverySettings {
   baseFee: number | null;
+  baseDistanceKm: number | null;
   ratePerKm: number | null;
 }
 
 export interface DeliveryQuote extends DeliveryArea {
   baseFee: number;
+  baseDistanceKm: number;
   ratePerKm: number;
   deliveryFee: number;
 }

@@ -19,17 +19,26 @@ export interface ProductRow {
 
 export const productColumns = 'id,slug,name,chocolate_type,flavour,description,ingredients,allergens,image_paths,is_in_stock,is_visible,product_pack_prices(pack_size,price)';
 
-export async function mapProductRow(row: ProductRow): Promise<Product> {
-  const supabase = requireSupabase();
-  const images = await Promise.all(row.image_paths.map(async (path) => {
-    const { data, error } = await supabase.storage.from('product-images').createSignedUrl(path, 86400);
+export async function mapProductRows(rows: ProductRow[]): Promise<Product[]> {
+  const imagePaths = rows.flatMap((row) => row.image_paths);
+  const signedUrlByPath = new Map<string, string>();
+  if (imagePaths.length > 0) {
+    const { data, error } = await requireSupabase().storage.from('product-images').createSignedUrls(imagePaths, 86400);
     if (error) throw error;
-    return { path, url: data.signedUrl, alt: row.name };
-  }));
+    for (const image of data) {
+      if (image.path && image.signedUrl) signedUrlByPath.set(image.path, image.signedUrl);
+    }
+  }
+
+  return rows.map((row) => {
+    const images = row.image_paths.flatMap((path) => {
+      const url = signedUrlByPath.get(path);
+      return url ? [{ path, url, alt: row.name }] : [];
+    });
   const packPrices = Object.fromEntries(row.product_pack_prices.map(({ pack_size, price }) => [pack_size, Number(price)])) as Record<PackSize, number>;
   for (const size of packSizes) packPrices[size] ??= 0;
 
-  return {
+    return {
     id: row.id,
     slug: row.slug,
     name: row.name,
@@ -44,7 +53,8 @@ export async function mapProductRow(row: ProductRow): Promise<Product> {
     packPrices,
     inStock: row.is_in_stock,
     visible: row.is_visible,
-  };
+    };
+  });
 }
 
 export async function listProducts(): Promise<Product[]> {
@@ -54,7 +64,7 @@ export async function listProducts(): Promise<Product[]> {
     .eq('is_visible', true)
     .order('created_at', { ascending: false });
   if (error) throw error;
-  return Promise.all((data as unknown as ProductRow[]).map(mapProductRow));
+  return mapProductRows(data as unknown as ProductRow[]);
 }
 
 export async function getProductBySlug(slug: string): Promise<Product | null> {
@@ -65,5 +75,5 @@ export async function getProductBySlug(slug: string): Promise<Product | null> {
     .eq('is_visible', true)
     .maybeSingle();
   if (error) throw error;
-  return data ? mapProductRow(data as unknown as ProductRow) : null;
+  return data ? (await mapProductRows([data as unknown as ProductRow]))[0] : null;
 }
