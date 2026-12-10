@@ -1,0 +1,1 @@
+export const deliveryCities = ['Islamabad', 'Rawalpindi'] as const;

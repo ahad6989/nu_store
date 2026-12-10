@@ -1,0 +1,12 @@
+import { useCartStore } from '../store/cartStore';
+
+export function useCart() {
+  const items = useCartStore((state) => state.items);
+  const addItem = useCartStore((state) => state.addItem);
+  const removeItem = useCartStore((state) => state.removeItem);
+  const setQuantity = useCartStore((state) => state.setQuantity);
+  const itemCount = items.reduce((total, item) => total + item.quantity, 0);
+  const total = items.reduce((sum, item) => sum + item.product.packPrices[item.packSize] * item.quantity, 0);
+
+  return { items, addItem, removeItem, setQuantity, itemCount, total };
+}
