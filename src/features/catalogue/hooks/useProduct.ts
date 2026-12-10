@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getProductBySlug } from '../../../services/productService';
 import type { Product } from '../../../types/product';
+import { catalogueErrorMessage } from '../../../lib/catalogueErrorMessage';
 
 export function useProduct(slug: string | undefined) {
   const [product, setProduct] = useState<Product | null>(null);
@@ -18,8 +19,8 @@ export function useProduct(slug: string | undefined) {
     }
     getProductBySlug(slug).then((result) => {
       if (active) setProduct(result);
-    }).catch(() => {
-      if (active) setError('The product is unavailable. Check your connection and Supabase setup.');
+    }).catch((loadError: unknown) => {
+      if (active) setError(catalogueErrorMessage(loadError));
     }).finally(() => {
       if (active) setIsLoading(false);
     });

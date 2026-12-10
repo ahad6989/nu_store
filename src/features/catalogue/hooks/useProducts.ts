@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { listProducts } from '../../../services/productService';
 import type { Product } from '../../../types/product';
+import { catalogueErrorMessage } from '../../../lib/catalogueErrorMessage';
 
 export function useProducts() {
   const [products, setProducts] = useState<Product[]>([]);
@@ -11,8 +12,8 @@ export function useProducts() {
     let active = true;
     listProducts().then((result) => {
       if (active) setProducts(result);
-    }).catch(() => {
-      if (active) setError('The catalogue is unavailable. Check your connection and Supabase setup.');
+    }).catch((loadError: unknown) => {
+      if (active) setError(catalogueErrorMessage(loadError));
     }).finally(() => {
       if (active) setIsLoading(false);
     });
